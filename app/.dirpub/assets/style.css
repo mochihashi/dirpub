@@ -193,7 +193,7 @@ hr { border: none; border-top: 1px solid var(--border); margin: 56px 0; }
 }
 
 /* Plain-text body: normal colors, wrap long lines */
-pre.text-body {
+pre.text-body, article pre:not(:has(> code)) {
   background: none; color: inherit; border: none; border-radius: 0;
   padding: 0; overflow-x: visible;
   white-space: pre-wrap; overflow-wrap: anywhere;

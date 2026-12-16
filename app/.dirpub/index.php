@@ -213,6 +213,17 @@ function excerpt(string $fs, int $len = 140): string
     return $body;
 }
 
+// Page URLs end with /slug/, so relative links in content need ../
+// to reach files sitting next to the source file.
+function fix_relative_urls(string $html): string
+{
+    return (string)preg_replace(
+        '/(\b(?:src|href)=")(?!https?:\/\/|\/|#|data:|mailto:)/',
+        '$1../',
+        $html
+    );
+}
+
 function render_csv(string $fsPath, string $delimiter): string
 {
     $rows = [];
@@ -465,12 +476,12 @@ if ($parentIndex !== null && isset($parentIndex[$slug])) {
 }
 $body = (string)file_get_contents($fsPath);
 $content = match ($ext) {
-    'md' => render_markdown($body),
+    'md' => fix_relative_urls(render_markdown($body)),
     'csv' => render_csv($fsPath, ','),
     'tsv' => render_csv($fsPath, "\t"),
     // HTML files are the site owner's own content: show as-is,
     // extracting <body> when it is a full document.
-    'htm', 'html' => preg_match('/<body[^>]*>(.*)<\/body>/is', $body, $m) ? $m[1] : $body,
+    'htm', 'html' => fix_relative_urls(preg_match('/<body[^>]*>(.*)<\/body>/is', $body, $m) ? $m[1] : $body),
     default => '<pre class="text-body">' . e($body) . '</pre>',
 };
 $html = breadcrumbs($siteRoot, $path, $basePath, $siteTitle)

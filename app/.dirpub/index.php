@@ -215,7 +215,7 @@ function render_csv(string $fsPath, string $delimiter): string
     if ($fh === false) {
         return '';
     }
-    while (($row = fgetcsv($fh, 0, $delimiter)) !== false) {
+    while (($row = fgetcsv($fh, 0, $delimiter, '"', '')) !== false) {
         $rows[] = $row;
     }
     fclose($fh);

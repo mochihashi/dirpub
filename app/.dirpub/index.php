@@ -138,7 +138,7 @@ function list_items(string $dir): array
         foreach ($index as $slug => $title) {
             $fs = $dir . '/' . $slug;
             if (is_dir($fs)) {
-                $items[] = ['slug' => $slug, 'title' => $title, 'is_dir' => true, 'fs' => $fs];
+                $items[] = ['slug' => $slug, 'title' => $title, 'is_dir' => true, 'kind' => 'dir', 'fs' => $fs];
                 continue;
             }
             // slug may omit the extension: try known content extensions.
@@ -146,7 +146,7 @@ function list_items(string $dir): array
             if (is_file($fs)) {
                 $found = $fs;
             } else {
-                foreach (CONTENT_EXTS as $ext) {
+                foreach (array_merge(CONTENT_EXTS, IMAGE_EXTS) as $ext) {
                     if (is_file($fs . '.' . $ext)) {
                         $found = $fs . '.' . $ext;
                         break;
@@ -154,7 +154,7 @@ function list_items(string $dir): array
                 }
             }
             if ($found !== null) {
-                $items[] = ['slug' => $slug, 'title' => $title, 'is_dir' => false, 'fs' => $found];
+                $items[] = ['slug' => $slug, 'title' => $title, 'is_dir' => false, 'kind' => in_array(strtolower(pathinfo($found, PATHINFO_EXTENSION)), IMAGE_EXTS, true) ? 'image' : 'file', 'fs' => $found];
             }
         }
         return $items;
@@ -167,12 +167,21 @@ function list_items(string $dir): array
         }
         $fs = $dir . '/' . $name;
         if (is_dir($fs)) {
-            $items[] = ['slug' => $name, 'title' => $name, 'is_dir' => true, 'fs' => $fs];
+            $items[] = ['slug' => $name, 'title' => $name, 'is_dir' => true, 'kind' => 'dir', 'fs' => $fs];
         } elseif (in_array(strtolower(pathinfo($name, PATHINFO_EXTENSION)), CONTENT_EXTS, true)) {
             $items[] = [
                 'slug' => pathinfo($name, PATHINFO_FILENAME),
                 'title' => file_title($fs),
                 'is_dir' => false,
+                'kind' => 'file',
+                'fs' => $fs,
+            ];
+        } elseif (in_array(strtolower(pathinfo($name, PATHINFO_EXTENSION)), IMAGE_EXTS, true)) {
+            $items[] = [
+                'slug' => $name,
+                'title' => pathinfo($name, PATHINFO_FILENAME),
+                'is_dir' => false,
+                'kind' => 'image',
                 'fs' => $fs,
             ];
         }
@@ -251,6 +260,7 @@ if (isset($_GET['sitemap'])) {
     $renderTree = function (string $dir, string $urlPath) use (&$renderTree, $basePath): string {
         $html = '<ul class="sitemap">';
         foreach (list_items($dir) as $item) {
+            if (($item['kind'] ?? '') === 'image') { continue; }
             $href = $basePath . $urlPath . $item['slug'] . '/';
             $html .= '<li><a href="' . e($href) . '">' . e($item['title']) . '</a>';
             if ($item['is_dir']) {
@@ -336,13 +346,25 @@ if ($isDir) {
             break;
         }
     }
-    if ($items !== []) {
+    $pages = array_filter($items, fn($i) => ($i['kind'] ?? 'file') !== 'image');
+    $images = array_filter($items, fn($i) => ($i['kind'] ?? '') === 'image');
+    if ($pages !== []) {
         $html .= '<ul class="item-list">';
-        foreach ($items as $item) {
+        foreach ($pages as $item) {
             $href = $basePath . $path . $item['slug'] . '/';
             $html .= '<li><a href="' . e($href) . '">' . e($item['title']) . '</a></li>';
         }
         $html .= '</ul>';
+    }
+    if ($images !== []) {
+        $html .= '<div class="gallery">';
+        foreach ($images as $item) {
+            $src = $basePath . $path . rawurlencode(basename($item['fs']));
+            $html .= '<figure><a href="' . e($src) . '">'
+                . '<img src="' . e($src) . '" alt="' . e($item['title']) . '" loading="lazy"></a>'
+                . '<figcaption>' . e($item['title']) . '</figcaption></figure>';
+        }
+        $html .= '</div>';
     }
     layout($title, $html, $nav, $path);
     return;

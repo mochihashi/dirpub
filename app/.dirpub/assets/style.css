@@ -153,3 +153,20 @@ hr { border: none; border-top: 1px solid var(--border); margin: 56px 0; }
   border-top: 1px solid var(--border);
   color: var(--muted); font-size: 13px; padding: 40px 0;
 }
+
+/* Image gallery */
+.gallery {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 16px; margin-top: 40px;
+}
+.gallery figure { margin: 0; }
+.gallery img {
+  width: 100%; aspect-ratio: 4 / 3; object-fit: cover;
+  border-radius: 12px; border: 1px solid var(--border);
+  display: block; transition: transform .15s, box-shadow .15s;
+}
+.gallery a:hover img { transform: translateY(-2px); box-shadow: 0 8px 24px rgb(0 0 0 / .12); }
+.gallery figcaption {
+  font-size: 13px; color: var(--muted); padding: 8px 2px 0;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}

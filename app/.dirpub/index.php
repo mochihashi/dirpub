@@ -268,8 +268,10 @@ function layout(string $title, string $content, array $nav, string $currentPath,
         . '<title>' . e($fullTitle) . '</title>'
         . ($siteDescription !== '' ? '<meta name="description" content="' . e($siteDescription) . '">' : '')
         . $iconLinks
-        . '<link rel="stylesheet" href="' . e($basePath) . '/.dirpub/assets/style.css">'
-        . ($hasCustomCss ? '<link rel="stylesheet" href="' . e($basePath) . '/custom.css">' : '')
+        . '<link rel="stylesheet" href="' . e($basePath) . '/.dirpub/assets/style.css?v='
+            . (string)@filemtime(__DIR__ . '/assets/style.css') . '">'
+        . ($hasCustomCss ? '<link rel="stylesheet" href="' . e($basePath) . '/custom.css?v='
+            . (string)@filemtime($siteRoot . '/custom.css') . '">' : '')
         . '</head><body' . ($sidebar !== '' ? ' class="has-sidebar"' : '') . '>'
         . '<header class="site-header"><div class="wrap">'
         . '<a class="site-title" href="' . e($basePath) . '/">' . e($siteTitle) . '</a>'

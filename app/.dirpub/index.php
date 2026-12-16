@@ -14,13 +14,34 @@
 
 declare(strict_types=1);
 
+// Base path of the site (e.g. "/dev"), derived from the request.
+$requestUri = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?? '/';
+$requestUri = rawurldecode($requestUri);
+// SCRIPT_NAME is like /dev/.dirpub/index.php ; strip the suffix.
+$scriptName = $_SERVER['SCRIPT_NAME'] ?? '';
+$basePath = preg_replace('#/\.dirpub/index\.php$#', '', $scriptName) ?? '';
+if ($basePath === '/' ) {
+    $basePath = '';
+}
+
 // The site root is the directory containing .dirpub/.
-// __DIR__ may resolve through a symlink, so prefer the path from
-// SCRIPT_FILENAME, which Apache reports unresolved.
-$scriptDir = dirname($_SERVER['SCRIPT_FILENAME'] ?? __FILE__);
-$siteRoot = dirname($scriptDir);
-if (!is_file($siteRoot . '/.config.php') && is_file(dirname(__DIR__) . '/.config.php')) {
-    $siteRoot = dirname(__DIR__);
+// .dirpub may be a symlink to a shared copy, so __DIR__ (which resolves
+// symlinks) cannot be trusted. Prefer DOCUMENT_ROOT + base path, then
+// the path from SCRIPT_FILENAME, which Apache reports unresolved.
+$siteRoot = null;
+$docRoot = $_SERVER['DOCUMENT_ROOT'] ?? '';
+if ($docRoot !== '') {
+    $candidate = rtrim($docRoot, '/') . $basePath;
+    if (is_dir($candidate) && (is_file($candidate . '/.config.php') || file_exists($candidate . '/.dirpub'))) {
+        $siteRoot = $candidate;
+    }
+}
+if ($siteRoot === null) {
+    $scriptDir = dirname($_SERVER['SCRIPT_FILENAME'] ?? __FILE__);
+    $siteRoot = dirname($scriptDir);
+    if (!is_file($siteRoot . '/.config.php') && is_file(dirname(__DIR__) . '/.config.php')) {
+        $siteRoot = dirname(__DIR__);
+    }
 }
 
 $config = [];
@@ -33,16 +54,6 @@ if (is_file($siteRoot . '/.config.php')) {
 $siteTitle = (string)($config['title'] ?? 'dirpub');
 $siteDescription = (string)($config['description'] ?? '');
 $lang = (string)($config['lang'] ?? 'ja');
-
-// Base path of the site (e.g. "/dev"), derived from the request.
-$requestUri = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?? '/';
-$requestUri = rawurldecode($requestUri);
-// SCRIPT_NAME is like /dev/.dirpub/index.php ; strip the suffix.
-$scriptName = $_SERVER['SCRIPT_NAME'] ?? '';
-$basePath = preg_replace('#/\.dirpub/index\.php$#', '', $scriptName) ?? '';
-if ($basePath === '/' ) {
-    $basePath = '';
-}
 $path = $requestUri;
 if ($basePath !== '' && str_starts_with($path, $basePath)) {
     $path = substr($path, strlen($basePath));
@@ -225,6 +236,16 @@ function layout(string $title, string $content, array $nav, string $currentPath)
 $rootItems = list_items($siteRoot);
 $nav = array_values(array_filter($rootItems, fn($i) => $i['is_dir']));
 
+// Dotfiles (.config.php, .index.txt, .htaccess, .dirpub/...) are never
+// served as content, whatever the web server routing does.
+foreach (explode('/', trim($path, '/')) as $segment) {
+    if ($segment !== '' && str_starts_with($segment, '.')) {
+        http_response_code(404);
+        layout('404', '<h1>ページが見つかりません</h1>', $nav, $path);
+        return;
+    }
+}
+
 // Sitemap: /?sitemap
 if (isset($_GET['sitemap'])) {
     $renderTree = function (string $dir, string $urlPath) use (&$renderTree, $basePath): string {
@@ -327,8 +348,14 @@ if ($isDir) {
     return;
 }
 
-// Single file page.
+// Single file page. Only content files are rendered; anything else
+// (php, html, images...) is either served as-is by the web server or 404.
 $ext = strtolower(pathinfo($fsPath, PATHINFO_EXTENSION));
+if (!in_array($ext, CONTENT_EXTS, true)) {
+    http_response_code(404);
+    layout('404', '<h1>ページが見つかりません</h1>', $nav, $path);
+    return;
+}
 $title = file_title($fsPath);
 // Prefer the title from the parent .index.txt when listed there.
 $parentIndex = read_index(dirname($fsPath));

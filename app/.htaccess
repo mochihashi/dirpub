@@ -5,10 +5,14 @@ RewriteEngine On
 # Program assets are served as-is.
 RewriteRule ^\.dirpub/assets/ - [L]
 
+# Dotfiles (.config.php, .index.txt, .htaccess, .dirpub/...) are never
+# served. (index.php also refuses them, as a second line of defense.)
+RewriteCond %{REQUEST_URI} !/\.well-known/
+RewriteRule (^|/)\.(?!dirpub/) - [F,L]
+
 # Existing files (images, custom.css, html) are served as-is,
-# except dotfiles and content sources, which go through dirpub.
+# except content sources and php, which go through dirpub.
 RewriteCond %{REQUEST_FILENAME} -f
-RewriteCond %{REQUEST_URI} !/\.
 RewriteCond %{REQUEST_URI} !\.(md|txt|csv|tsv|php)$
 RewriteRule ^ - [L]
 

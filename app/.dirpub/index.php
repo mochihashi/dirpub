@@ -125,7 +125,7 @@ function file_title(string $fsPath): string
     return pathinfo($fsPath, PATHINFO_FILENAME);
 }
 
-const CONTENT_EXTS = ['md', 'txt', 'csv', 'tsv'];
+const CONTENT_EXTS = ['md', 'txt', 'csv', 'tsv', 'htm', 'html'];
 const IMAGE_EXTS = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg', 'avif'];
 
 // List displayable items in a directory.
@@ -468,6 +468,9 @@ $content = match ($ext) {
     'md' => render_markdown($body),
     'csv' => render_csv($fsPath, ','),
     'tsv' => render_csv($fsPath, "\t"),
+    // HTML files are the site owner's own content: show as-is,
+    // extracting <body> when it is a full document.
+    'htm', 'html' => preg_match('/<body[^>]*>(.*)<\/body>/is', $body, $m) ? $m[1] : $body,
     default => '<pre class="text-body">' . e($body) . '</pre>',
 };
 $html = breadcrumbs($siteRoot, $path, $basePath, $siteTitle)

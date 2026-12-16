@@ -162,7 +162,8 @@ function list_items(string $dir): array
     $entries = scandir($dir) ?: [];
     sort($entries, SORT_NATURAL | SORT_FLAG_CASE);
     foreach ($entries as $name) {
-        if ($name === '.' || $name === '..' || str_starts_with($name, '.')) {
+        if ($name === '.' || $name === '..' || str_starts_with($name, '.')
+            || $name === 'favicon.png' || $name === 'apple-touch-icon.png') {
             continue;
         }
         $fs = $dir . '/' . $name;
@@ -255,10 +256,18 @@ function layout(string $title, string $content, array $nav, string $currentPath,
     global $siteTitle, $siteDescription, $lang, $basePath, $siteRoot;
     $fullTitle = $title === $siteTitle ? $siteTitle : $title . ' | ' . $siteTitle;
     $hasCustomCss = is_file($siteRoot . '/custom.css');
+    $iconLinks = '';
+    if (is_file($siteRoot . '/favicon.png')) {
+        $iconLinks .= '<link rel="icon" type="image/png" href="' . e($basePath) . '/favicon.png">';
+    }
+    if (is_file($siteRoot . '/apple-touch-icon.png')) {
+        $iconLinks .= '<link rel="apple-touch-icon" href="' . e($basePath) . '/apple-touch-icon.png">';
+    }
     echo '<!DOCTYPE html><html lang="' . e($lang) . '"><head><meta charset="UTF-8">'
         . '<meta name="viewport" content="width=device-width, initial-scale=1">'
         . '<title>' . e($fullTitle) . '</title>'
         . ($siteDescription !== '' ? '<meta name="description" content="' . e($siteDescription) . '">' : '')
+        . $iconLinks
         . '<link rel="stylesheet" href="' . e($basePath) . '/.dirpub/assets/style.css">'
         . ($hasCustomCss ? '<link rel="stylesheet" href="' . e($basePath) . '/custom.css">' : '')
         . '</head><body' . ($sidebar !== '' ? ' class="has-sidebar"' : '') . '>'

@@ -1,0 +1,15 @@
+# dirpub: route everything that is not an existing file to .dirpub/index.php
+Options +FollowSymLinks
+RewriteEngine On
+
+# Program assets are served as-is.
+RewriteRule ^\.dirpub/assets/ - [L]
+
+# Existing files (images, custom.css, html) are served as-is,
+# except dotfiles and content sources, which go through dirpub.
+RewriteCond %{REQUEST_FILENAME} -f
+RewriteCond %{REQUEST_URI} !/\.
+RewriteCond %{REQUEST_URI} !\.(md|txt|csv|tsv|php)$
+RewriteRule ^ - [L]
+
+RewriteRule ^ .dirpub/index.php [L]

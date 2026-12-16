@@ -191,3 +191,18 @@ hr { border: none; border-top: 1px solid var(--border); margin: 56px 0; }
   .layout { grid-template-columns: 1fr; gap: 8px; }
   .sidebar { position: static; order: 2; border-top: 1px solid var(--border); padding-top: 24px; }
 }
+
+/* Plain-text body: normal colors, wrap long lines */
+pre.text-body {
+  background: none; color: inherit; border: none; border-radius: 0;
+  padding: 0; overflow-x: visible;
+  white-space: pre-wrap; overflow-wrap: anywhere;
+  font-family: inherit; font-size: 16px; line-height: 1.9;
+}
+
+/* Listing excerpts */
+.item-title { display: block; }
+.item-excerpt {
+  display: block; margin-top: 6px; font-size: 13.5px; font-weight: 400;
+  color: var(--muted); line-height: 1.7;
+}

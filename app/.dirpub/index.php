@@ -189,6 +189,25 @@ function list_items(string $dir): array
     return $items;
 }
 
+// Excerpt of a text/markdown file for listing cards.
+function excerpt(string $fs, int $len = 140): string
+{
+    $ext = strtolower(pathinfo($fs, PATHINFO_EXTENSION));
+    if (!in_array($ext, ['md', 'txt'], true)) {
+        return '';
+    }
+    $body = (string)file_get_contents($fs);
+    $body = preg_replace('/^#{1,6}\s+.*$/m', '', $body);
+    $body = preg_replace('/!\[[^\]]*\]\([^)]*\)/', '', $body);
+    $body = preg_replace('/\[([^\]]+)\]\([^)]*\)/', '$1', $body);
+    $body = str_replace(['**', '__', '`', '>'], '', $body);
+    $body = trim(preg_replace('/\s+/u', ' ', $body));
+    if (mb_strlen($body) > $len) {
+        $body = mb_substr($body, 0, $len) . '…';
+    }
+    return $body;
+}
+
 function render_csv(string $fsPath, string $delimiter): string
 {
     $rows = [];
@@ -392,7 +411,7 @@ if ($isDir) {
             $body = (string)file_get_contents($indexFs);
             $html .= '<article>' . (str_ends_with($indexFile, '.md')
                 ? render_markdown($body)
-                : '<pre>' . e($body) . '</pre>') . '</article>';
+                : '<pre class="text-body">' . e($body) . '</pre>') . '</article>';
             break;
         }
     }
@@ -402,7 +421,11 @@ if ($isDir) {
         $html .= '<ul class="item-list">';
         foreach ($pages as $item) {
             $href = $basePath . $path . $item['slug'] . '/';
-            $html .= '<li><a href="' . e($href) . '">' . e($item['title']) . '</a></li>';
+            $ex = $item['is_dir'] ? '' : excerpt($item['fs']);
+            $html .= '<li><a href="' . e($href) . '"><span class="item-body"><span class="item-title">'
+                . e($item['title']) . '</span>'
+                . ($ex !== '' ? '<span class="item-excerpt">' . e($ex) . '</span>' : '')
+                . '</span></a></li>';
         }
         $html .= '</ul>';
     }
@@ -440,7 +463,7 @@ $content = match ($ext) {
     'md' => render_markdown($body),
     'csv' => render_csv($fsPath, ','),
     'tsv' => render_csv($fsPath, "\t"),
-    default => '<pre>' . e($body) . '</pre>',
+    default => '<pre class="text-body">' . e($body) . '</pre>',
 };
 $html = breadcrumbs($siteRoot, $path, $basePath, $siteTitle)
     . '<article>' . $content . '</article>';

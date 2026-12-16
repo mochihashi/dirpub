@@ -215,7 +215,7 @@ function render_csv(string $fsPath, string $delimiter): string
     return $html . '</table>';
 }
 
-function layout(string $title, string $content, array $nav, string $currentPath): void
+function layout(string $title, string $content, array $nav, string $currentPath, string $sidebar = ''): void
 {
     global $siteTitle, $siteDescription, $lang, $basePath, $siteRoot;
     $fullTitle = $title === $siteTitle ? $siteTitle : $title . ' | ' . $siteTitle;
@@ -236,7 +236,9 @@ function layout(string $title, string $content, array $nav, string $currentPath)
         echo '<a href="' . e($href) . '"' . $active . '>' . e($item['title']) . '</a>';
     }
     echo '</nav></div></header>'
-        . '<main class="wrap">' . $content . '</main>'
+        . ($sidebar !== ''
+            ? '<div class="wrap layout"><aside class="sidebar">' . $sidebar . '</aside><main>' . $content . '</main></div>'
+            : '<main class="wrap">' . $content . '</main>')
         . '<footer class="site-footer"><div class="wrap">powered by dirpub</div></footer>'
         . '</body></html>';
 }
@@ -320,6 +322,54 @@ function breadcrumbs(string $siteRoot, string $urlPath, string $basePath, string
     return $html . '</nav>';
 }
 
+// Sidebar: listings of each ancestor directory (parent first, then upward),
+// like fidip's side menu. $depth = number of directory segments to show.
+function sidebar(string $siteRoot, string $urlPath, string $basePath, int $depth): string
+{
+    $parts = array_values(array_filter(explode('/', trim($urlPath, '/'))));
+    if ($depth < 1 || $parts === []) {
+        return '';
+    }
+    // Collect ancestor directories, then render inner (parent) first.
+    $levels = [];
+    $dir = $siteRoot;
+    $acc = '';
+    for ($i = 0; $i < $depth; $i++) {
+        $parentIndex = read_index($dir);
+        $title = $parentIndex[$parts[$i]] ?? $parts[$i];
+        $dir .= '/' . $parts[$i];
+        $acc .= '/' . $parts[$i];
+        if (!is_dir($dir)) {
+            break;
+        }
+        $levels[] = ['i' => $i, 'dir' => $dir, 'acc' => $acc, 'title' => $title];
+    }
+    $html = '';
+    foreach (array_reverse($levels) as $level) {
+        $i = $level['i'];
+        $dir = $level['dir'];
+        $acc = $level['acc'];
+        $title = $level['title'];
+        $items = array_filter(list_items($dir), fn($it) => ($it['kind'] ?? '') !== 'image');
+        if ($items === []) {
+            continue;
+        }
+        $html .= '<section class="side-section"><h2><a href="' . e($basePath . $acc) . '/">'
+            . e($title) . '</a></h2><ul>';
+        foreach ($items as $item) {
+            $href = $basePath . $acc . '/' . $item['slug'] . '/';
+            $active = isset($parts[$i + 1]) && $parts[$i + 1] === $item['slug']
+                ? ' class="active"' : '';
+            $html .= '<li><a href="' . e($href) . '"' . $active . '>' . e($item['title']) . '</a></li>';
+        }
+        $html .= '</ul></section>';
+    }
+    return $html;
+}
+
+$segments = array_values(array_filter(explode('/', trim($path, '/'))));
+$sidebar = sidebar($siteRoot, $path, $basePath, count($segments) - 1);
+
 if ($isDir) {
     $items = list_items($fsPath);
     // Directory title: from parent .index.txt, else site title / dirname.
@@ -366,7 +416,7 @@ if ($isDir) {
         }
         $html .= '</div>';
     }
-    layout($title, $html, $nav, $path);
+    layout($title, $html, $nav, $path, $sidebar);
     return;
 }
 
@@ -394,7 +444,7 @@ $content = match ($ext) {
 };
 $html = breadcrumbs($siteRoot, $path, $basePath, $siteTitle)
     . '<article>' . $content . '</article>';
-layout($title, $html, $nav, $path);
+layout($title, $html, $nav, $path, $sidebar);
 
 // ---- Markdown renderer (from myblog) ----
 // Minimal Markdown renderer (no external dependencies).

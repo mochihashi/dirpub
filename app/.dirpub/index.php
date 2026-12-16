@@ -197,13 +197,18 @@ function excerpt(string $fs, int $len = 140): string
         return '';
     }
     $body = (string)file_get_contents($fs);
-    $body = preg_replace('/^#{1,6}\s+.*$/m', '', $body);
-    $body = preg_replace('/!\[[^\]]*\]\([^)]*\)/', '', $body);
-    $body = preg_replace('/\[([^\]]+)\]\([^)]*\)/', '$1', $body);
+    $body = (string)preg_replace('/^#{1,6}\s+.*$/m', '', $body);
+    $body = (string)preg_replace('/!\[[^\]]*\]\([^)]*\)/', '', $body);
+    $body = (string)preg_replace('/\[([^\]]+)\]\([^)]*\)/', '$1', $body);
     $body = str_replace(['**', '__', '`', '>'], '', $body);
-    $body = trim(preg_replace('/\s+/u', ' ', $body));
-    if (mb_strlen($body) > $len) {
-        $body = mb_substr($body, 0, $len) . '…';
+    $body = trim((string)preg_replace('/\s+/u', ' ', $body));
+    // Do not depend on the mbstring extension being installed.
+    if (function_exists('mb_strlen') && function_exists('mb_substr')) {
+        if (mb_strlen($body) > $len) {
+            $body = mb_substr($body, 0, $len) . '…';
+        }
+    } elseif (preg_match_all('/./us', $body, $chars) > $len) {
+        $body = implode('', array_slice($chars[0], 0, $len)) . '…';
     }
     return $body;
 }
@@ -245,7 +250,7 @@ function layout(string $title, string $content, array $nav, string $currentPath,
         . ($siteDescription !== '' ? '<meta name="description" content="' . e($siteDescription) . '">' : '')
         . '<link rel="stylesheet" href="' . e($basePath) . '/.dirpub/assets/style.css">'
         . ($hasCustomCss ? '<link rel="stylesheet" href="' . e($basePath) . '/custom.css">' : '')
-        . '</head><body>'
+        . '</head><body' . ($sidebar !== '' ? ' class="has-sidebar"' : '') . '>'
         . '<header class="site-header"><div class="wrap">'
         . '<a class="site-title" href="' . e($basePath) . '/">' . e($siteTitle) . '</a>'
         . '<nav class="site-nav">';

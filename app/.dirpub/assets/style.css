@@ -186,7 +186,7 @@ hr { border: none; border-top: 1px solid var(--border); margin: 56px 0; }
   color: var(--fg); text-decoration: none;
 }
 .side-section li a:hover { background: var(--card); }
-.side-section li a.active { background: var(--card); font-weight: 700; box-shadow: inset 3px 0 0 var(--accent); }
+.side-section li a.active { background: var(--card); font-weight: 700; }
 @media (max-width: 800px) {
   .layout { grid-template-columns: 1fr; gap: 8px; }
   .sidebar { position: static; order: 2; border-top: 1px solid var(--border); padding-top: 24px; }
@@ -206,3 +206,5 @@ pre.text-body {
   display: block; margin-top: 6px; font-size: 13.5px; font-weight: 400;
   color: var(--muted); line-height: 1.7;
 }
+
+body.has-sidebar .site-header .wrap, body.has-sidebar .site-footer .wrap { max-width: 1120px; }

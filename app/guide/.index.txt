@@ -1,1 +1,4 @@
+features: できること
 index-format: .index.txt の書き方
+config: 設定とカスタマイズ
+install: 設置方法

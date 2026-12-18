@@ -54,6 +54,7 @@ if (is_file($siteRoot . '/.config.php')) {
 $siteTitle = (string)($config['title'] ?? 'dirpub');
 $siteDescription = (string)($config['description'] ?? '');
 $lang = (string)($config['lang'] ?? 'ja');
+$gaId = (string)($config['ga_id'] ?? '');
 $path = $requestUri;
 if ($basePath !== '' && str_starts_with($path, $basePath)) {
     $path = substr($path, strlen($basePath));
@@ -253,7 +254,7 @@ function render_csv(string $fsPath, string $delimiter): string
 
 function layout(string $title, string $content, array $nav, string $currentPath, string $sidebar = ''): void
 {
-    global $siteTitle, $siteDescription, $lang, $basePath, $siteRoot;
+    global $siteTitle, $siteDescription, $lang, $basePath, $siteRoot, $gaId;
     $fullTitle = $title === $siteTitle ? $siteTitle : $title . ' | ' . $siteTitle;
     $hasCustomCss = is_file($siteRoot . '/custom.css');
     $iconLinks = '';
@@ -263,7 +264,14 @@ function layout(string $title, string $content, array $nav, string $currentPath,
     if (is_file($siteRoot . '/apple-touch-icon.png')) {
         $iconLinks .= '<link rel="apple-touch-icon" href="' . e($basePath) . '/apple-touch-icon.png">';
     }
+    $gaTag = '';
+    if (preg_match('/^G-[A-Z0-9]+$/', $gaId)) {
+        $gaTag = '<script async src="https://www.googletagmanager.com/gtag/js?id=' . e($gaId) . '"></script>'
+            . '<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}'
+            . "gtag('js',new Date());gtag('config','" . e($gaId) . "');</script>";
+    }
     echo '<!DOCTYPE html><html lang="' . e($lang) . '"><head><meta charset="UTF-8">'
+        . $gaTag
         . '<meta name="viewport" content="width=device-width, initial-scale=1">'
         . '<title>' . e($fullTitle) . '</title>'
         . ($siteDescription !== '' ? '<meta name="description" content="' . e($siteDescription) . '">' : '')

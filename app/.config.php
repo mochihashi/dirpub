@@ -1,7 +1,8 @@
 <?php
 // dirpub per-site settings.
 return [
-    'title' => 'My Site',
+    'title' => 'dirpub',
     'description' => '',
     'lang' => 'ja',
+    'ga_id' => 'G-0GSQQXT4XV',
 ];
